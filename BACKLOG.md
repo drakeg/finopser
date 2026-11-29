@@ -10,6 +10,7 @@ This is the actionable summary. Full epics and longer-term scope: [docs/agile/pr
 | P1 | Finish Azure validation UX and operator guidance | Actionable non-secret setup instructions and accurate connection states |
 | P1 | SMB pilot workflow for actionable cloud waste | Demo from onboarding to an evidence-backed savings recommendation; measure time saved and value |
 | P1 | Customer discovery and pricing hypothesis | Record prospect interviews and willingness-to-pay evidence; do not invent validation |
+| P2 | PostgreSQL 19 upgrade (deferred PR #221) | Verify amd64/arm64 image availability, backup/restore and major-version migration before changing persistent deployments | 
 | P2 | Azure inventory and cost ingestion | Only after authorized validation, security review, permissions and tests |
 | P2 | CI badge/documentation consistency check | Detect missing README badge markers and required project docs without needing external network access |
 
