@@ -4,7 +4,7 @@ import json
 from django.test import SimpleTestCase
 
 from .providers.azure_auth import AzureIdentityConfig
-from .providers.azure_subscription import lookup_subscription
+from .providers.azure_subscription import _RejectRedirects, lookup_subscription
 from .providers.base import ProviderValidationError
 
 
@@ -50,3 +50,14 @@ class AzureSubscriptionLookupTests(SimpleTestCase):
             lookup_subscription(self.SUB, self.config, token_provider=lambda config: "token",
                                 opener=lambda request, timeout: broken(request, timeout))
         self.assertNotIn("secret-bearing", str(caught.exception))
+
+    def test_redirect_rejected_before_following(self):
+        from urllib.request import Request
+
+        request = Request("https://management.azure.com/subscriptions/test",
+                          headers={"Authorization": "Bearer runtime-token"})
+        for code in (301, 302, 303, 307, 308):
+            with self.subTest(code=code), self.assertRaises(ProviderValidationError):
+                _RejectRedirects().redirect_request(
+                    request, None, code, "Redirect", {}, "https://example.invalid/"
+                )

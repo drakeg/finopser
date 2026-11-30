@@ -1,7 +1,7 @@
 """Opt-in Azure ARM subscription lookup, isolated from production provider registry."""
 import json
 from urllib.parse import quote
-from urllib.request import Request, urlopen
+from urllib.request import HTTPRedirectHandler, Request, build_opener
 from uuid import UUID
 
 from .azure_auth import AzureIdentityConfig
@@ -12,8 +12,17 @@ ARM_BASE = "https://management.azure.com"
 API_VERSION = "2022-12-01"
 
 
+class _RejectRedirects(HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        raise ProviderValidationError("Azure subscription redirect rejected")
+
+
+def _open_arm(request, *, timeout):
+    return build_opener(_RejectRedirects()).open(request, timeout=timeout)
+
+
 def lookup_subscription(subscription_id: str, config: AzureIdentityConfig, *,
-                        token_provider=acquire_arm_token, opener=urlopen) -> dict[str, str]:
+                        token_provider=acquire_arm_token, opener=_open_arm) -> dict[str, str]:
     """Fetch a single subscription using a runtime token; never log token or response body.
 
     This helper is intentionally not registered as a live AzureAdapter. The caller
