@@ -7,6 +7,8 @@ This is the actionable summary. Full epics and longer-term scope: [docs/agile/pr
 | P0 | Repair failing CI/builds/security regressions | Reproduce from logs, fix, rerun affected checks, no regressions |
 | P0 | Sprint 32: safely connect Azure authenticated subscription lookup to tenant-scoped onboarding | Enforce organization authorization, tenant/subscription match, safe audit, no stored tokens, explicit fail-closed tests |
 | P0 | Keep AWS onboarding and Docker Compose healthy | Existing AWS tests and Compose smoke checks remain green; configurable ports and documented LAN access |
+| P1 | Vercel hosted preview | TLS PostgreSQL, explicit Django entrypoint, same-origin frontend/API routing, external job runtime, verified smoke tests |
+| P1 | White-label branding | Database-backed deployment and tenant branding, authorized admin UI, consistent login/navigation/reports/notifications, preserve required upstream attribution |
 | P1 | Finish Azure validation UX and operator guidance | Actionable non-secret setup instructions and accurate connection states |
 | P1 | SMB pilot workflow for actionable cloud waste | Demo from onboarding to an evidence-backed savings recommendation; measure time saved and value |
 | P1 | Customer discovery and pricing hypothesis | Record prospect interviews and willingness-to-pay evidence; do not invent validation |
