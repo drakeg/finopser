@@ -2,6 +2,7 @@ import re
 import uuid
 from datetime import timedelta
 
+from django.conf import settings
 from django.db import transaction
 from django.utils import timezone
 from rest_framework import status
@@ -28,6 +29,8 @@ from .models import (
     Project,
 )
 from .providers import ProviderConnection, ProviderValidationError, get_provider
+from .providers.azure_auth import AzureIdentityConfig
+from .providers.azure_subscription import lookup_subscription
 
 
 PLAN_CATALOG = [
@@ -312,6 +315,45 @@ def connect_cloud_account(request):
     )
 
 
+def _validate_azure_account(request, account):
+    # Deployment operator must explicitly authorize a single organization.
+    config = getattr(settings, "AZURE_ONBOARDING_IDENTITY", None)
+    allowed_org = getattr(settings, "AZURE_ONBOARDING_ORGANIZATION_ID", None)
+    if not config or not allowed_org:
+        return Response({"detail": "Azure onboarding is not configured; validation is unavailable."}, status=400)
+    if not account.organization_id or str(account.organization_id) != str(allowed_org):
+        return Response({"detail": "Cloud account not found."}, status=404)
+    if not OrganizationMembership.objects.filter(
+        user_id=request.user.pk, organization_id=account.organization_id,
+        role__in=[OrganizationMembership.Role.OWNER, OrganizationMembership.Role.ADMIN],
+    ).exists():
+        return Response({"detail": "Organization administrator access required."}, status=403)
+    try:
+        identity = AzureIdentityConfig.from_mapping(config)
+        tenant = str(uuid.UUID(str(account.metadata.get("tenant_id", ""))))
+        subscription = str(uuid.UUID(account.provider_account_id))
+        if tenant != identity.tenant_id:
+            raise ValueError("Tenant mismatch")
+        proof = lookup_subscription(subscription, identity)
+        if proof.get("subscription_id") != subscription or proof.get("tenant_id") != tenant:
+            raise ValueError("Identity mismatch")
+    except (ProviderValidationError, ValueError, TypeError, AttributeError):
+        account.status = CloudAccount.Status.INVALID
+        account.last_validated_at = timezone.now()
+        account.last_error = "Azure subscription validation failed."
+        account.save(update_fields=["status", "last_validated_at", "last_error", "updated_at"])
+        record_audit(request.user, "onboarding.cloud_account.validate_failure", account)
+        return Response({"status": account.status, "error": account.last_error}, status=400)
+    account.status = CloudAccount.Status.VALID
+    account.last_validated_at = timezone.now()
+    account.last_error = ""
+    account.save(update_fields=["status", "last_validated_at", "last_error", "updated_at"])
+    record_audit(request.user, "onboarding.cloud_account.validate_success", account)
+    # Azure validation is distinct from operational onboarding: sync is still blocked.
+    return Response({"id": account.id, "status": account.status,
+                     "next_step": OnboardingProfile.Step.VALIDATE, "sync_available": False})
+
+
 @api_view(["POST"])
 @permission_classes([IsAuthenticated])
 def validate_cloud_account(request, pk: int):
@@ -320,11 +362,10 @@ def validate_cloud_account(request, pk: int):
         account = CloudAccount.objects.get(pk=pk, organization=organization)
     except CloudAccount.DoesNotExist:
         return Response({"detail": "Cloud account not found."}, status=status.HTTP_404_NOT_FOUND)
+    if account.provider == CloudAccount.Provider.AZURE:
+        return _validate_azure_account(request, account)
     if account.provider != CloudAccount.Provider.AWS:
-        return Response(
-            {"detail": "Azure onboarding is not configured; validation is unavailable."},
-            status=status.HTTP_400_BAD_REQUEST,
-        )
+        return Response({"detail": "Unsupported provider."}, status=status.HTTP_400_BAD_REQUEST)
     provider = get_provider(account.provider)
     try:
         result = provider.validate_connection(ProviderConnection(provider_account_id=account.provider_account_id, auth={"role_arn": account.role_arn, "external_id": account.external_id}))

@@ -4,7 +4,7 @@
 
 
 <!-- madmallard-badges:start -->
-[![Python](https://img.shields.io/badge/Python-backend-3776AB?logo=python&logoColor=white)](backend/requirements.txt) [![Django](https://img.shields.io/badge/Django-6.1.3-092E20?logo=django&logoColor=white)](backend/requirements.txt) [![React](https://img.shields.io/badge/React-frontend-149ECA?logo=react&logoColor=white)](frontend/package.json) [![TypeScript](https://img.shields.io/badge/TypeScript-frontend-3178C6?logo=typescript&logoColor=white)](frontend/package.json) [![PostgreSQL](https://img.shields.io/badge/PostgreSQL-18-4169E1?logo=postgresql&logoColor=white)](compose.yaml) [![Redis](https://img.shields.io/badge/Redis-8-DC382D?logo=redis&logoColor=white)](compose.yaml)
+[![Python](https://img.shields.io/badge/Python-backend-3776AB?logo=python&logoColor=white)](backend/requirements.txt) [![Django](https://img.shields.io/badge/Django-6.1.4-092E20?logo=django&logoColor=white)](backend/requirements.txt) [![React](https://img.shields.io/badge/React-frontend-149ECA?logo=react&logoColor=white)](frontend/package.json) [![TypeScript](https://img.shields.io/badge/TypeScript-frontend-3178C6?logo=typescript&logoColor=white)](frontend/package.json) [![PostgreSQL](https://img.shields.io/badge/PostgreSQL-18-4169E1?logo=postgresql&logoColor=white)](compose.yaml) [![Redis](https://img.shields.io/badge/Redis-8-DC382D?logo=redis&logoColor=white)](compose.yaml)
 [![Docker Compose](https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker&logoColor=white)](compose.yaml) [![CI](https://github.com/drakeg/finopser/actions/workflows/ci.yml/badge.svg)](https://github.com/drakeg/finopser/actions/workflows/ci.yml) [![Tests](https://img.shields.io/badge/Tests-CI%20backend%20%7C%20frontend%20%7C%20CLI-555?logo=githubactions)](https://github.com/drakeg/finopser/actions/workflows/ci.yml) [![Releases](https://img.shields.io/github/v/release/drakeg/finopser?display_name=tag)](https://github.com/drakeg/finopser/releases)
 [![Issues](https://img.shields.io/github/issues/drakeg/finopser)](https://github.com/drakeg/finopser/issues) [![Pull requests](https://img.shields.io/github/issues-pr/drakeg/finopser)](https://github.com/drakeg/finopser/pulls) [![Security advisories](https://img.shields.io/badge/Security-advisories-555?logo=github)](https://github.com/drakeg/finopser/security/advisories)
 <!-- madmallard-badges:end -->
@@ -26,7 +26,7 @@ See [`docs/development/getting-started.md`](docs/development/getting-started.md)
 
 ## Current safety boundary
 
-AWS onboarding and governance functionality have advanced beyond the initial foundation. Azure registration, runtime-only identity and isolated subscription lookup are under active Sprint 32 development; production Azure validation, inventory and cost sync remain disabled until explicitly authorized and tested.
+AWS onboarding and governance functionality have advanced beyond the initial foundation. Azure registration, runtime-only identity and isolated subscription lookup are under active Sprint 32 development; Azure validation is disabled by default and requires explicit operator configuration for a single organization. Azure inventory and cost sync remain disabled.
 
 ## Project documentation
 
