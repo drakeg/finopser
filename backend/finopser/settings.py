@@ -1,4 +1,7 @@
 import os
+from urllib.parse import parse_qs, unquote, urlsplit
+
+from django.core.exceptions import ImproperlyConfigured
 
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -68,6 +71,25 @@ DATABASES = {
         "CONN_MAX_AGE": 60,
     }
 }
+
+# Hosted PostgreSQL is optional; existing Compose settings remain the default.
+database_url = os.getenv("DATABASE_URL")
+if database_url:
+    parsed = urlsplit(database_url)
+    if parsed.scheme not in {"postgres", "postgresql"} or not parsed.hostname or not parsed.path.strip("/"):
+        raise ImproperlyConfigured("DATABASE_URL must identify a PostgreSQL database")
+    sslmode = parse_qs(parsed.query).get("sslmode", ["require"])[0]
+    if sslmode not in {"require", "verify-ca", "verify-full"}:
+        raise ImproperlyConfigured("Hosted PostgreSQL requires TLS")
+    DATABASES["default"].update({
+        "NAME": unquote(parsed.path.lstrip("/")),
+        "USER": unquote(parsed.username or ""),
+        "PASSWORD": unquote(parsed.password or ""),
+        "HOST": parsed.hostname,
+        "PORT": parsed.port or 5432,
+        "CONN_MAX_AGE": 0,
+        "OPTIONS": {"sslmode": sslmode},
+    })
 
 AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},
