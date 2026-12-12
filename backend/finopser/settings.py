@@ -142,3 +142,14 @@ LOGGING = {
     "handlers": {"console": {"class": "logging.StreamHandler", "formatter": "json"}},
     "root": {"handlers": ["console"], "level": LOG_LEVEL},
 }
+
+
+# Explicit deployment-operator opt-in; no credentials are accepted here.
+AZURE_ONBOARDING_ORGANIZATION_ID = os.getenv("AZURE_ONBOARDING_ORGANIZATION_ID", "")
+AZURE_ONBOARDING_IDENTITY = None
+if os.getenv("AZURE_ONBOARDING_MODE"):
+    AZURE_ONBOARDING_IDENTITY = {
+        "mode": os.getenv("AZURE_ONBOARDING_MODE"),
+        "tenant_id": os.getenv("AZURE_ONBOARDING_TENANT_ID", ""),
+        "client_id": os.getenv("AZURE_ONBOARDING_CLIENT_ID") or None,
+    }

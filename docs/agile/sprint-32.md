@@ -49,3 +49,8 @@ Completed and merged implementation slices include credential-free Azure subscri
 **Next P0 slice:** integrate authenticated subscription lookup into the tenant-scoped onboarding validation endpoint. Enforce membership and account ownership before token acquisition, derive tenant/subscription IDs from the stored account rather than untrusted request input, return sanitized failures, and audit success/failure without recording tokens. Cover cross-organization access, missing runtime identity, mismatch and provider failures in tests. Keep inventory and cost sync blocked until a separate reviewed rollout.
 
 **Acceptance gate:** green backend/frontend/CLI/Docker CI, no persisted tokens or client secrets, AWS regression coverage, and documented operator setup. Live cloud validation must not be enabled without explicit configuration and authorization.
+
+
+## Slice 6 — Opt-in subscription validation
+
+The onboarding endpoint can validate a registered Azure subscription using a deployment runtime identity, only for the explicitly authorized organization and its owner/admin members. Configure AZURE_ONBOARDING_ORGANIZATION_ID, AZURE_ONBOARDING_MODE (managed_identity or workload_identity), AZURE_ONBOARDING_TENANT_ID, and optionally AZURE_ONBOARDING_CLIENT_ID (required for workload identity). These are non-secret deployment trust controls, not customer-supplied credentials. Configure the identity with least-privilege subscription read access. Leave the mode unset to disable validation. No live Azure verification has been performed; inventory/cost synchronization stays blocked. CI and operator validation remain acceptance gates.
