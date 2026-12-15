@@ -76,3 +76,24 @@ class AzureValidationTests(TestCase):
         self.account.refresh_from_db()
         self.assertEqual(self.account.status, CloudAccount.Status.INVALID)
         self.assertNotIn("sensitive diagnostic", self.account.last_error)
+
+    def test_valid_azure_does_not_advance_bootstrap_to_sync(self):
+        from .account_api import bootstrap
+
+        self.account.status = CloudAccount.Status.VALID
+        self.account.save()
+        request = APIRequestFactory().get("/api/account/bootstrap/")
+        force_authenticate(request, user=self.user)
+        response = bootstrap(request)
+        self.assertEqual(response.data["onboarding"]["current_step"], "validate")
+        self.assertTrue(response.data["azure_validation_available"])
+
+    def test_bootstrap_hides_validation_capability_from_viewer(self):
+        from .account_api import bootstrap
+
+        self.member.role = OrganizationMembership.Role.VIEWER
+        self.member.save()
+        request = APIRequestFactory().get("/api/account/bootstrap/")
+        force_authenticate(request, user=self.user)
+        response = bootstrap(request)
+        self.assertFalse(response.data["azure_validation_available"])

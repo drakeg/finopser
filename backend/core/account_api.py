@@ -86,7 +86,7 @@ def _next_step(profile):
     accounts = CloudAccount.objects.filter(organization=organization)
     if not accounts.exists():
         return OnboardingProfile.Step.CLOUD_ACCOUNT
-    valid_accounts = accounts.filter(status=CloudAccount.Status.VALID)
+    valid_accounts = accounts.filter(provider=CloudAccount.Provider.AWS, status=CloudAccount.Status.VALID)
     if not valid_accounts.exists():
         return OnboardingProfile.Step.VALIDATE
     synced = valid_accounts.filter(
@@ -132,10 +132,12 @@ def bootstrap(request):
         "organization": None,
         "subscription": None,
         "cloud_accounts": [],
+        "azure_validation_available": False,
     }
     if organization is not None:
         payload["organization"] = {"id": organization.id, "name": organization.name}
         payload["subscription"] = entitlement_payload(organization)
+        payload["azure_validation_available"] = _azure_validation_available(request.user, organization.id)
         payload["cloud_accounts"] = list(
             CloudAccount.objects.filter(organization=organization)
             .order_by("name")
@@ -313,6 +315,23 @@ def connect_cloud_account(request):
         },
         status=status.HTTP_201_CREATED,
     )
+
+
+def _azure_validation_available(user, organization_id):
+    config = getattr(settings, "AZURE_ONBOARDING_IDENTITY", None)
+    allowed_org = getattr(settings, "AZURE_ONBOARDING_ORGANIZATION_ID", None)
+    if not config or not allowed_org or str(organization_id) != str(allowed_org):
+        return False
+    if not OrganizationMembership.objects.filter(
+        user_id=user.pk, organization_id=organization_id,
+        role__in=[OrganizationMembership.Role.OWNER, OrganizationMembership.Role.ADMIN],
+    ).exists():
+        return False
+    try:
+        AzureIdentityConfig.from_mapping(config)
+    except (ValueError, TypeError, AttributeError):
+        return False
+    return True
 
 
 def _validate_azure_account(request, account):

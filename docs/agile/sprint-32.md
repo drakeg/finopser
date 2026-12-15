@@ -54,3 +54,8 @@ Completed and merged implementation slices include credential-free Azure subscri
 ## Slice 6 — Opt-in subscription validation
 
 The onboarding endpoint can validate a registered Azure subscription using a deployment runtime identity, only for the explicitly authorized organization and its owner/admin members. Configure AZURE_ONBOARDING_ORGANIZATION_ID, AZURE_ONBOARDING_MODE (managed_identity or workload_identity), AZURE_ONBOARDING_TENANT_ID, and optionally AZURE_ONBOARDING_CLIENT_ID (required for workload identity). These are non-secret deployment trust controls, not customer-supplied credentials. Configure the identity with least-privilege subscription read access. Leave the mode unset to disable validation. No live Azure verification has been performed; inventory/cost synchronization stays blocked. CI and operator validation remain acceptance gates.
+
+
+## Slice 7 — Provider-aware onboarding
+
+Guided setup now exposes Azure registration only to authorized deployment organization owners/admins. Azure-only validation does not advance to initial synchronization or imply operational readiness. AWS remains the supported complete onboarding path. Azure preview uses a normal account entitlement slot; operators should use a separate test organization/deployment. No live cloud verification or synchronization is enabled. CI and browser acceptance remain required.
