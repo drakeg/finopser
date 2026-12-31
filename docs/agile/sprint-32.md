@@ -59,3 +59,7 @@ The onboarding endpoint can validate a registered Azure subscription using a dep
 ## Slice 7 — Provider-aware onboarding
 
 Guided setup now exposes Azure registration only to authorized deployment organization owners/admins. Azure-only validation does not advance to initial synchronization or imply operational readiness. AWS remains the supported complete onboarding path. Azure preview uses a normal account entitlement slot; operators should use a separate test organization/deployment. No live cloud verification or synchronization is enabled. CI and browser acceptance remain required.
+
+## Slice 8 — Azure preview recovery
+
+The guided setup offers an owner/admin the option to add AWS when the plan has capacity, or explicitly remove an Azure preview registration to reclaim its slot. Azure registration now also requires owner/admin membership. Removal is tenant-scoped, works even after operator opt-in is disabled, rejects AWS and accounts with dependent records, and retains an audit event. Azure validation and removal serialize on the account row. No live provider calls or paid services are added. Acceptance requires green CI and browser confirmation; Azure operational sync remains blocked.

@@ -5,7 +5,7 @@ from django.test import TestCase
 from rest_framework.test import APIRequestFactory, force_authenticate
 
 from .account_api import connect_cloud_account, initial_sync, validate_cloud_account
-from .account_models import OnboardingProfile
+from .account_models import OnboardingProfile, OrganizationMembership
 from .models import CloudAccount, Organization
 
 
@@ -14,6 +14,9 @@ class CloudAccountOnboardingSafetyTests(TestCase):
         self.user = get_user_model().objects.create_user(username="onboarding-safety")
         self.organization = Organization.objects.create(name="Onboarding safety org")
         OnboardingProfile.objects.create(user=self.user, organization=self.organization)
+        OrganizationMembership.objects.create(
+            user=self.user, organization=self.organization, role=OrganizationMembership.Role.OWNER,
+        )
         self.payload = {
             "name": "Production",
             "provider_account_id": "123456789012",

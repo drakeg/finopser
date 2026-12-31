@@ -153,6 +153,11 @@ urlpatterns = [
         name="onboarding-validate-cloud-account",
     ),
     path(
+        "onboarding/cloud-account/<int:pk>/remove-preview/",
+        account_api.remove_azure_preview,
+        name="onboarding-remove-azure-preview",
+    ),
+    path(
         "onboarding/cloud-account/<int:pk>/sync/",
         account_api.initial_sync,
         name="onboarding-initial-sync",

@@ -133,11 +133,13 @@ def bootstrap(request):
         "subscription": None,
         "cloud_accounts": [],
         "azure_validation_available": False,
+        "can_manage_cloud_accounts": False,
     }
     if organization is not None:
         payload["organization"] = {"id": organization.id, "name": organization.name}
         payload["subscription"] = entitlement_payload(organization)
         payload["azure_validation_available"] = _azure_validation_available(request.user, organization.id)
+        payload["can_manage_cloud_accounts"] = _can_manage_cloud_accounts(request.user, organization.id)
         payload["cloud_accounts"] = list(
             CloudAccount.objects.filter(organization=organization)
             .order_by("name")
@@ -223,6 +225,8 @@ def connect_cloud_account(request):
         )
     if request.data.get("provider") == CloudAccount.Provider.AZURE:
         # Registration only: no credentials, SDK calls, or implicit validation.
+        if not _can_manage_cloud_accounts(request.user, organization.pk):
+            return Response({"detail": "Organization administrator access required."}, status=403)
         allowed = {"provider", "name", "provider_account_id", "tenant_id"}
         if set(request.data.keys()) - allowed:
             return Response(
@@ -238,8 +242,8 @@ def connect_cloud_account(request):
                 {"detail": "Valid Azure subscription and tenant UUIDs are required."},
                 status=status.HTTP_400_BAD_REQUEST,
             )
-        if not name:
-            return Response({"detail": "Account name is required."}, status=status.HTTP_400_BAD_REQUEST)
+        if not name or len(name) > 200:
+            return Response({"detail": "Account name must be between 1 and 200 characters."}, status=status.HTTP_400_BAD_REQUEST)
         if CloudAccount.objects.filter(provider=CloudAccount.Provider.AZURE, provider_account_id=subscription_id).exists():
             return Response({"detail": "That Azure subscription is already registered."}, status=status.HTTP_400_BAD_REQUEST)
         project = Project.objects.filter(organization=organization).order_by("id").first()
@@ -317,15 +321,19 @@ def connect_cloud_account(request):
     )
 
 
+def _can_manage_cloud_accounts(user, organization_id):
+    return OrganizationMembership.objects.filter(
+        user_id=user.pk, organization_id=organization_id,
+        role__in=[OrganizationMembership.Role.OWNER, OrganizationMembership.Role.ADMIN],
+    ).exists()
+
+
 def _azure_validation_available(user, organization_id):
     config = getattr(settings, "AZURE_ONBOARDING_IDENTITY", None)
     allowed_org = getattr(settings, "AZURE_ONBOARDING_ORGANIZATION_ID", None)
     if not config or not allowed_org or str(organization_id) != str(allowed_org):
         return False
-    if not OrganizationMembership.objects.filter(
-        user_id=user.pk, organization_id=organization_id,
-        role__in=[OrganizationMembership.Role.OWNER, OrganizationMembership.Role.ADMIN],
-    ).exists():
+    if not _can_manage_cloud_accounts(user, organization_id):
         return False
     try:
         AzureIdentityConfig.from_mapping(config)
@@ -382,7 +390,14 @@ def validate_cloud_account(request, pk: int):
     except CloudAccount.DoesNotExist:
         return Response({"detail": "Cloud account not found."}, status=status.HTTP_404_NOT_FOUND)
     if account.provider == CloudAccount.Provider.AZURE:
-        return _validate_azure_account(request, account)
+        # Serialize validation and preview removal so a deleted row cannot be updated.
+        with transaction.atomic():
+            account = CloudAccount.objects.select_for_update().filter(
+                pk=pk, organization=organization, provider=CloudAccount.Provider.AZURE,
+            ).first()
+            if account is None:
+                return Response({"detail": "Cloud account not found."}, status=404)
+            return _validate_azure_account(request, account)
     if account.provider != CloudAccount.Provider.AWS:
         return Response({"detail": "Unsupported provider."}, status=status.HTTP_400_BAD_REQUEST)
     provider = get_provider(account.provider)
@@ -410,6 +425,45 @@ def validate_cloud_account(request, pk: int):
     profile.save(update_fields=["current_step", "updated_at"])
     record_audit(request.user, "onboarding.cloud_account.validate_success", account)
     return Response({"id": account.id, "status": account.status, "next_step": profile.current_step})
+
+
+@api_view(["POST"])
+@permission_classes([IsAuthenticated])
+def remove_azure_preview(request, pk: int):
+    organization = _organization_for_user(request.user)
+    if organization is None:
+        return Response({"detail": "Cloud account not found."}, status=404)
+    if not _can_manage_cloud_accounts(request.user, organization.pk):
+        return Response({"detail": "Organization administrator access required."}, status=403)
+    if request.data.get("confirm") is not True:
+        return Response({"detail": "Explicit removal confirmation is required."}, status=400)
+    with transaction.atomic():
+        account = CloudAccount.objects.select_for_update().filter(
+            pk=pk, organization=organization,
+        ).first()
+        if account is None:
+            return Response({"detail": "Cloud account not found."}, status=404)
+        if account.provider != CloudAccount.Provider.AZURE:
+            return Response({"detail": "Only Azure preview accounts can be removed here."}, status=400)
+        # Refuse any dependent records, including governance settings and sync history.
+        # Check reverse foreign keys (including hidden relations) rather than relying
+        # on a fixed list that could miss future evidence models.
+        for relation in account._meta.get_fields(include_hidden=True):
+            if relation.auto_created and not relation.concrete and (
+                relation.one_to_many or relation.one_to_one
+            ):
+                if relation.related_model._base_manager.filter(
+                    **{relation.field.name: account}
+                ).exists():
+                    return Response(
+                        {"detail": "This account has related records and cannot be removed through preview recovery."},
+                        status=409,
+                    )
+        record_audit(request.user, "onboarding.azure_preview.remove", account)
+        account.delete()
+        profile = _profile(request.user)
+        step = _refresh_profile(profile)
+        return Response({"next_step": step, "subscription": entitlement_payload(organization)})
 
 
 @api_view(["POST"])
