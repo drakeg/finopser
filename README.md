@@ -26,7 +26,7 @@ See [`docs/development/getting-started.md`](docs/development/getting-started.md)
 
 ## Current safety boundary
 
-AWS onboarding and governance functionality have advanced beyond the initial foundation. Azure registration, runtime-only identity and isolated subscription lookup are under active Sprint 32 development; Azure validation is disabled by default and requires explicit operator configuration for a single organization. Azure inventory and cost sync remain disabled.
+AWS onboarding and governance functionality have advanced beyond the initial foundation. Azure registration, runtime-only identity and isolated subscription lookup are under active Sprint 32 development; Azure validation is disabled by default and requires explicit operator configuration for a single organization. Azure inventory and cost sync remain disabled. In guided setup, organization owners/admins can remove an Azure preview registration without dependent records to recover its account slot, even if Azure validation is later disabled; audit history is retained. If the plan has capacity, they can instead add AWS without removing the preview.
 
 ## Project documentation
 
