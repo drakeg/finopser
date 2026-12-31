@@ -9,3 +9,6 @@ frontend/dist/
 .DS_Store
 coverage.xml
 htmlcov/
+
+# Deployment-specific routing generated locally; do not commit preview hostnames.
+frontend/vercel.json

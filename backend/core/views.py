@@ -5,6 +5,7 @@ from django.db import connection
 from django.views.decorators.csrf import ensure_csrf_cookie
 from redis import Redis
 from rest_framework import status
+from rest_framework.authentication import SessionAuthentication
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
@@ -55,7 +56,7 @@ def ready(request):
     except Exception:
         pass
     try:
-        Redis.from_url(settings.CELERY_BROKER_URL, socket_connect_timeout=2).ping()
+        Redis.from_url(settings.CELERY_BROKER_URL, socket_connect_timeout=2, socket_timeout=2).ping()
         checks["redis"] = "ok"
     except Exception:
         pass
@@ -82,6 +83,8 @@ def session(request):
 @api_view(["POST"])
 @permission_classes([AllowAny])
 def login(request):
+    # DRF normally enforces CSRF only after session authentication.
+    SessionAuthentication().enforce_csrf(request)
     username = str(request.data.get("username", "")).strip()
     password = str(request.data.get("password", ""))
     if not username or not password:
@@ -111,6 +114,7 @@ def login(request):
 @api_view(["POST"])
 @permission_classes([AllowAny])
 def register(request):
+    SessionAuthentication().enforce_csrf(request)
     username = str(request.data.get("username", "")).strip()
     email = str(request.data.get("email", "")).strip()
     password = str(request.data.get("password", ""))

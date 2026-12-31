@@ -63,3 +63,7 @@ Guided setup now exposes Azure registration only to authorized deployment organi
 ## Slice 8 — Azure preview recovery
 
 The guided setup offers an owner/admin the option to add AWS when the plan has capacity, or explicitly remove an Azure preview registration to reclaim its slot. Azure registration now also requires owner/admin membership. Removal is tenant-scoped, works even after operator opt-in is disabled, rejects AWS and accounts with dependent records, and retains an audit event. Azure validation and removal serialize on the account row. No live provider calls or paid services are added. Acceptance requires green CI and browser confirmation; Azure operational sync remains blocked.
+
+## Parallel deployment readiness slice
+
+Hosted-mode startup validation, secure cookies, explicit proxy trust, no-store API responses, anonymous login/register CSRF enforcement, and a tested Vercel frontend routing generator advance the hosted preview backlog. Docker defaults are preserved. Live hosting still requires an isolated database, TLS Redis, persistent workers, verified routing and a permitted hosting plan.

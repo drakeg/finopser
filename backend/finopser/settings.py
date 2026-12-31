@@ -3,10 +3,13 @@ from urllib.parse import parse_qs, unquote, urlsplit
 
 from django.core.exceptions import ImproperlyConfigured
 
+from .hosted_settings import validate_hosted_settings
+
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 SECRET_KEY = os.getenv("DJANGO_SECRET_KEY", "development-only-change-me")
 DEBUG = os.getenv("DJANGO_DEBUG", "true").lower() == "true"
+HOSTED = os.getenv("FINOPSER_HOSTED", "false").lower() == "true"
 BILLING_PROVIDER = os.getenv("BILLING_PROVIDER", "disabled")
 STRIPE_SECRET_KEY = os.getenv("STRIPE_SECRET_KEY", "")
 STRIPE_WEBHOOK_SECRET = os.getenv("STRIPE_WEBHOOK_SECRET", "")
@@ -88,7 +91,7 @@ if database_url:
         "HOST": parsed.hostname,
         "PORT": parsed.port or 5432,
         "CONN_MAX_AGE": 0,
-        "OPTIONS": {"sslmode": sslmode},
+        "OPTIONS": {"sslmode": sslmode, "connect_timeout": 5},
     })
 
 AUTH_PASSWORD_VALIDATORS = [
@@ -107,18 +110,29 @@ DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 CORS_ALLOWED_ORIGINS = [
     origin.strip()
-    for origin in os.getenv("CORS_ALLOWED_ORIGINS", "http://localhost:8080").split(",")
+    for origin in os.getenv("CORS_ALLOWED_ORIGINS", "" if HOSTED else "http://localhost:8080").split(",")
     if origin.strip()
 ]
 CSRF_TRUSTED_ORIGINS = [
     origin.strip()
-    for origin in os.getenv("CSRF_TRUSTED_ORIGINS", "http://localhost:8080").split(",")
+    for origin in os.getenv("CSRF_TRUSTED_ORIGINS", "" if HOSTED else "http://localhost:8080").split(",")
     if origin.strip()
 ]
 
 CELERY_BROKER_URL = os.getenv("CELERY_BROKER_URL", "redis://redis:6379/0")
 CELERY_RESULT_BACKEND = os.getenv("CELERY_RESULT_BACKEND", "redis://redis:6379/1")
 CELERY_BEAT_SCHEDULE = {}
+
+if HOSTED:
+    validate_hosted_settings(os.environ)
+    SESSION_COOKIE_SECURE = True
+    SESSION_COOKIE_HTTPONLY = True
+    SESSION_COOKIE_SAMESITE = "Lax"
+    CSRF_COOKIE_SECURE = True
+    CSRF_COOKIE_SAMESITE = "Lax"
+    SECURE_SSL_REDIRECT = True
+    if os.getenv("FINOPSER_TRUST_PROXY_HTTPS", "false").lower() == "true":
+        SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 
 REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": [
