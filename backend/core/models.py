@@ -12,6 +12,29 @@ class Organization(models.Model):
         return self.name
 
 
+class DeploymentBranding(models.Model):
+    """One deployment-wide public presentation profile."""
+
+    id = models.PositiveSmallIntegerField(primary_key=True, default=1, editable=False)
+    display_name = models.CharField(max_length=80, blank=True)
+    tagline = models.CharField(max_length=160, blank=True)
+    accent_color = models.CharField(max_length=7, blank=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        constraints = [models.CheckConstraint(condition=models.Q(id=1), name="singleton_deployment_branding")]
+
+
+class OrganizationBranding(models.Model):
+    organization = models.OneToOneField(
+        Organization, on_delete=models.CASCADE, related_name="branding",
+    )
+    display_name = models.CharField(max_length=80, blank=True)
+    tagline = models.CharField(max_length=160, blank=True)
+    accent_color = models.CharField(max_length=7, blank=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+
 class OrganizationNode(models.Model):
     class NodeType(models.TextChoices):
         BUSINESS_UNIT = "business_unit", "Business unit"

@@ -67,3 +67,7 @@ The guided setup offers an owner/admin the option to add AWS when the plan has c
 ## Parallel deployment readiness slice
 
 Hosted-mode startup validation, secure cookies, explicit proxy trust, no-store API responses, anonymous login/register CSRF enforcement, and a tested Vercel frontend routing generator advance the hosted preview backlog. Docker defaults are preserved. Live hosting still requires an isolated database, TLS Redis, persistent workers, verified routing and a permitted hosting plan.
+
+## Parallel SMB readiness — white-label appearance
+
+Introduce persisted deployment and organization presentation settings, explicit administrator authorization, anonymous deployment-only visibility, inheritance/reset, and management from guided setup and Administration. No organization IDs are accepted from client settings requests. CSV exports and external notification templates are unchanged; branded reports/notifications and interactive browser acceptance remain pending.
