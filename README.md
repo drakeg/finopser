@@ -28,6 +28,10 @@ See [`docs/development/getting-started.md`](docs/development/getting-started.md)
 
 See [hosted deployment setup](docs/development/vercel.md) for TLS configuration, a same-origin Vercel routing generator, and the preview acceptance checklist. Docker Compose is still the complete supported runtime; no live hosted preview is claimed.
 
+## White-label appearance
+
+Deployment administrators can set the public product name, tagline and accent in Administration. Organization owners and delegated admins can override these for their own signed-in members, including during guided setup. Blank fields inherit deployment defaults. Branding is persisted in the database and does not change required attribution or cloud data. See [branding settings](docs/development/branding.md).
+
 ## Current safety boundary
 
 AWS onboarding and governance functionality have advanced beyond the initial foundation. Azure registration, runtime-only identity and isolated subscription lookup are under active Sprint 32 development; Azure validation is disabled by default and requires explicit operator configuration for a single organization. Azure inventory and cost sync remain disabled. In guided setup, organization owners/admins can remove an Azure preview registration without dependent records to recover its account slot, even if Azure validation is later disabled; audit history is retained. If the plan has capacity, they can instead add AWS without removing the preview.

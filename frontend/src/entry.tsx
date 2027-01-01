@@ -2,6 +2,8 @@ import React, { useEffect, useState } from 'react'
 import ReactDOM from 'react-dom/client'
 import './styles.css'
 import './setup.css'
+import {branding, loadBranding} from './branding'
+import {BrandingSettings, Attribution} from './branding-settings'
 
 type Session={authenticated:boolean;username:string|null}
 type CloudAccount={id:number;name:string;provider:string;provider_account_id:string;status:string;last_error:string}
@@ -36,7 +38,7 @@ function Onboarding({initial}:{initial:Bootstrap}){
  const[externalId,setExternalId]=useState('')
  const[addAws,setAddAws]=useState(false)
  const[previewId,setPreviewId]=useState<number|null>(null)
- const refresh=async()=>{const next=await api<Bootstrap>('/api/account/bootstrap/');setBoot(next);setAddAws(false);if(!next.onboarding.required)window.location.reload()}
+ const refresh=async()=>{const next=await api<Bootstrap>('/api/account/bootstrap/');await loadBranding();setBoot(next);setAddAws(false);if(!next.onboarding.required)window.location.reload()}
  const run=async(action:()=>Promise<unknown>)=>{setBusy(true);setError('');try{await action();await refresh()}catch(err){setError(err instanceof Error?err.message:'Setup failed.')}finally{setBusy(false)}}
  const step=addAws?'cloud_account':boot.onboarding.current_step
  const previews=boot.cloud_accounts.filter(a=>a.provider==='azure')
@@ -46,9 +48,9 @@ function Onboarding({initial}:{initial:Bootstrap}){
  const azure=account?.provider==='azure'
  const registeringAzure=!addAws&&provider==='azure'&&!!boot.azure_validation_available
  return <div className="setup-shell">
-  <header className="setup-topbar"><div><div className="brand dark">finopser</div><span>Guided setup</span></div><button className="ghost-button" onClick={()=>post('/api/auth/logout/').then(()=>window.location.reload())}>Sign out</button></header>
+  <header className="setup-topbar"><div><div className="brand dark">{branding.effective.display_name}</div><span>Guided setup</span></div><button className="ghost-button" onClick={()=>post('/api/auth/logout/').then(()=>window.location.reload())}>Sign out</button></header>
   <main className="setup-main">
-   <div className="setup-intro"><p className="eyebrow">WELCOME TO FINOPSER</p><h1>Finish setting up your cloud command center.</h1><p>Connect AWS for inventory and cost visibility. Authorized Azure deployments can verify subscription access, but Azure data synchronization is not yet supported. No long-lived cloud credentials are requested.</p></div>
+   <div className="setup-intro"><p className="eyebrow">WELCOME</p><h1>Finish setting up your cloud command center.</h1><p>Connect AWS for inventory and cost visibility. Authorized Azure deployments can verify subscription access, but Azure data synchronization is not yet supported. No long-lived cloud credentials are requested.</p></div>
    <Progress step={step}/>{error&&<div className="banner danger" role="alert">{error}</div>}
    <section className="setup-card"><div className="setup-card-copy">
     {step==='organization'&&<><p className="eyebrow">STEP 1</p><h2>Create your organization</h2><p>This defines the ownership boundary for cloud accounts and team members.</p></>}
@@ -77,7 +79,7 @@ function Onboarding({initial}:{initial:Bootstrap}){
      </>}
     </div>}
     {step==='sync'&&account&&!azure&&<div className="setup-confirm"><dl><div><dt>Account</dt><dd>{account.name}</dd></div><div><dt>Connection</dt><dd>Validated</dd></div><div><dt>Next</dt><dd>Inventory + current-month costs</dd></div></dl><button className="primary-button" disabled={busy} onClick={()=>void run(()=>post('/api/onboarding/cloud-account/'+account.id+'/sync/'))}>{busy?'Syncing…':'Run initial sync'}</button></div>}
-   </div></section><PlanSummary subscription={boot.subscription}/>
+   </div></section><PlanSummary subscription={boot.subscription}/><BrandingSettings/><Attribution/>
   </main>
  </div>
 }
@@ -90,5 +92,5 @@ function applyPlanNavigation(subscription:Subscription|null){if(!subscription)re
 function mountBillingCenter(){if(document.getElementById('billing-root'))return;const node=document.createElement('div');node.id='billing-root';document.body.appendChild(node);ReactDOM.createRoot(node).render(<BillingCenter/>)}
 function mountNotificationCenter(){if(document.getElementById('notification-root'))return;const node=document.createElement('div');node.id='notification-root';document.body.appendChild(node);ReactDOM.createRoot(node).render(<NotificationCenter/>)}
 
-async function start(){let session:Session;let bootstrap:Bootstrap|null=null;try{session=await api<Session>('/api/auth/session/')}catch{await import('./main');return}if(session.authenticated){try{bootstrap=await api<Bootstrap>('/api/account/bootstrap/');if(bootstrap.onboarding.required){ReactDOM.createRoot(document.getElementById('root')!).render(<React.StrictMode><Onboarding initial={bootstrap}/></React.StrictMode>);return}}catch{/* existing admins remain usable */}}const wrapped=window.fetch.bind(window);window.fetch=async(input:RequestInfo|URL,init?:RequestInit)=>{const response=await wrapped(input,init);const url=typeof input==='string'?input:input instanceof URL?input.toString():input.url;if(response.ok&&(url.includes('/api/auth/login/')||url.includes('/api/auth/register/'))){setTimeout(()=>window.location.reload(),0)}return response};await import('./main');if(bootstrap)setTimeout(()=>applyPlanNavigation(bootstrap?.subscription??null),0);if(session.authenticated){setTimeout(mountBillingCenter,0);setTimeout(mountNotificationCenter,0)}}
+async function start(){let session:Session;let bootstrap:Bootstrap|null=null;try{session=await api<Session>('/api/auth/session/');await loadBranding()}catch{await import('./main');return}if(session.authenticated){try{bootstrap=await api<Bootstrap>('/api/account/bootstrap/');if(bootstrap.onboarding.required){ReactDOM.createRoot(document.getElementById('root')!).render(<React.StrictMode><Onboarding initial={bootstrap}/></React.StrictMode>);return}}catch{/* existing admins remain usable */}}const wrapped=window.fetch.bind(window);window.fetch=async(input:RequestInfo|URL,init?:RequestInit)=>{const response=await wrapped(input,init);const url=typeof input==='string'?input:input instanceof URL?input.toString():input.url;if(response.ok&&(url.includes('/api/auth/login/')||url.includes('/api/auth/register/')||url.includes('/api/auth/logout/'))){setTimeout(()=>window.location.reload(),0)}return response};await import('./main');if(bootstrap)setTimeout(()=>applyPlanNavigation(bootstrap?.subscription??null),0);if(session.authenticated){setTimeout(mountBillingCenter,0);setTimeout(mountNotificationCenter,0)}}
 start()

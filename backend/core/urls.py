@@ -5,6 +5,7 @@ from . import (
     account_api,
     audit_integrity_api,
     billing_api,
+    branding_api,
     budget_api,
     compliance_api,
     identity_api,
@@ -61,6 +62,9 @@ router.register("users", UserRoleViewSet, basename="user-role")
 urlpatterns = [
     path("", views.root, name="api-root"),
     path("health/", views.health, name="health"),
+    path("branding/", branding_api.branding, name="branding"),
+    path("branding/deployment/", branding_api.deployment_branding, name="deployment-branding"),
+    path("branding/organization/", branding_api.organization_branding, name="organization-branding"),
     path("ready/", views.ready, name="ready"),
     path("auth/session/", views.session, name="session"),
     path("auth/login/", views.login, name="login"),
